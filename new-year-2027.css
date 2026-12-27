@@ -31,6 +31,12 @@ html{background-color:var(--browser-canvas,#170f12);color-scheme:dark}
 .seasonal-offer .offer-link{font-size:.82rem;color:var(--cny-gold);margin-top:12px;font-weight:700}
 .new-year-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
 .new-year-actions>a{flex:1 1 210px;white-space:nowrap}
+.sold-out-notice{display:flex;align-items:center;gap:14px;margin-top:20px;padding:14px;border:1px solid #cda96655;border-radius:10px;background:#ffffff06;line-height:1.75}
+.sold-out-notice>img{width:68px;height:68px;flex-shrink:0;object-fit:cover;border-radius:4px}
+.sold-out-notice strong,.sold-out-notice>span>span{display:block}
+.sold-out-notice strong{color:var(--cny-gold);font-size:.9rem}
+.sold-out-notice>span>span{color:var(--muted);font-size:.78rem}
+.sold-out-notice:hover{border-color:var(--cny-gold)}
 .campaign-btn,.campaign-btn-outline{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 23px;border-radius:7px;font-size:.94rem;font-weight:700;text-align:center;line-height:1.6;transition:filter .2s}
 .campaign-btn{color:#391017;background:var(--cny-gold);border:1px solid var(--cny-gold)}
 .campaign-btn-outline{border:1px solid #d4b386;color:var(--cny-gold)}
@@ -125,6 +131,16 @@ html{background-color:var(--browser-canvas,#170f12);color-scheme:dark}
   .campaign-summary,.campaign-menu-card,.campaign-contact{padding:22px}
   .campaign-price{font-size:1.95rem}
   .campaign-actions>a{flex:1 1 160px}
+}
+@media(max-width:480px){
+  .new-year-copy .seasonal-offers{grid-template-columns:1fr}
+  .new-year-copy .seasonal-offer{padding:16px 18px}
+  .new-year-copy .seasonal-offer h2{font-size:1.15rem}
+  .new-year-copy .seasonal-offer .offer-price{font-size:1.65rem}
+  .new-year-copy .seasonal-offer p{font-size:.85rem}
+  .new-year-copy .seasonal-offer .offer-link{margin-top:8px}
+  .sold-out-notice{align-items:flex-start;gap:12px;padding:12px}
+  .sold-out-notice>img{width:56px;height:56px}
 }
 @media(max-width:380px){
   .new-year-copy h1{font-size:1.9rem}
