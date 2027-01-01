@@ -17,7 +17,7 @@ export function recordAction(record: FlowRecord, index: number, hasLunch: boolea
   if (hasLunch && index === 2 && record.event_type === "clock_in") return "lunch_end";
   return record.event_type;
 }
-export function getPunchFlow(records: FlowRecord[], now: number, hasLunch: boolean, timing: { lunchStartMinute?: number; lunchEndMinute?: number } = {}) {
+export function getPunchFlow(records: FlowRecord[], now: number, hasLunch: boolean, timing: { lunchStartMinute?: number; lunchEndMinute?: number; restDayOvertime?: boolean } = {}) {
   const lunchStart = timing.lunchStartMinute ?? 14 * 60;
   const lunchEnd = timing.lunchEndMinute ?? 16 * 60;
   const chronological = [...records].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at));
@@ -39,6 +39,7 @@ export function getPunchFlow(records: FlowRecord[], now: number, hasLunch: boole
   if (done.has("clock_out")) suggested = null;
   else if (remainingSeconds > 0) suggested = "meal_end";
   else if (last?.action === "lunch_start") suggested = "lunch_end";
+  else if (timing.restDayOvertime) suggested = done.has("clock_in") ? "clock_out" : "clock_in";
   else if (minute >= 20 * 60 + 30) suggested = "clock_out";
   else if (hasLunch && minute >= lunchEnd && !done.has("lunch_end")) suggested = "lunch_end";
   else if (minute >= 16 * 60 + 30 && !done.has("meal_afternoon")) suggested = "meal_afternoon";
@@ -52,7 +53,7 @@ export function getPunchFlow(records: FlowRecord[], now: number, hasLunch: boole
   if (events.length && !done.has("clock_in")) missing.push("clock_in");
   if (hasLunch && (done.has("lunch_end") || done.has("clock_out")) && !done.has("lunch_start")) missing.push("lunch_start");
   if (hasLunch && done.has("clock_out") && !done.has("lunch_end")) missing.push("lunch_end");
-  if (done.has("clock_out")) {
+  if (done.has("clock_out") && !timing.restDayOvertime) {
     if (!done.has("meal_morning")) missing.push("meal_morning");
     if (!done.has("meal_afternoon")) missing.push("meal_afternoon");
   }

@@ -21,10 +21,11 @@ export function CorrectionForm({ enabled, compact = false }: { enabled: boolean;
   }, [open]);
 
   function submit(formData: FormData) {
-    const localValue = String(formData.get("proposedLocal") ?? "");
-    const localDate = new Date(localValue);
-    if (!localValue || Number.isNaN(localDate.getTime())) {
-      setMessage("請選擇建議打卡時間。");
+    const workDate = String(formData.get("workDate") ?? "");
+    const time = String(formData.get("proposedTime") ?? "");
+    const localDate = new Date(`${workDate}T${time}:00`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(workDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || Number.isNaN(localDate.getTime())) {
+      setMessage("請選擇工作日與實際打卡時間。");
       return;
     }
     startTransition(async () => {
@@ -35,7 +36,7 @@ export function CorrectionForm({ enabled, compact = false }: { enabled: boolean;
         proposedOccurredAt: localDate.toISOString(),
         reason: formData.get("reason"),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        workDate: formData.get("workDate"),
+        workDate,
       });
       setMessage(result.message);
     });
@@ -56,8 +57,8 @@ export function CorrectionForm({ enabled, compact = false }: { enabled: boolean;
             <form action={submit} className="correction-form">
               <label>工作日<input disabled={!enabled || pending} name="workDate" required type="date" /></label>
               <label>事件<select disabled={!enabled || pending} name="action">{punchActionSchema.options.map(action => <option key={action} value={action}>{punchActionLabels[action]}</option>)}</select></label>
-              <label>建議時間<input disabled={!enabled || pending} name="proposedLocal" required type="datetime-local" /></label>
-              <label className="correction-reason">原因<textarea disabled={!enabled || pending} maxLength={500} minLength={10} name="reason" placeholder="請具體說明缺卡原因（至少 10 字）" required rows={4} /></label>
+              <label>實際時間<input disabled={!enabled || pending} name="proposedTime" required step={60} type="time" /></label>
+              <label className="correction-reason">原因<textarea disabled={!enabled || pending} maxLength={500} minLength={5} name="reason" placeholder="請具體說明缺卡原因（至少 5 字）" required rows={4} /></label>
               <button className="admin-button" disabled={!enabled || pending} type="submit"><Send size={17} /> {pending ? "送出中…" : "送出申請"}</button>
             </form>
             <p aria-live="polite" className="correction-message">{message}</p>

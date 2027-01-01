@@ -28,6 +28,9 @@ export async function decideWorkRequest(formData: FormData) {
   if (error?.message.includes("insufficient annual leave balance")) {
     redirect("/admin/requests?error=annualBalance");
   }
+  if (error?.message.includes("monthly overtime limit")) {
+    redirect("/admin/requests?error=overtimeLimit");
+  }
   if (error) redirect("/admin/requests?error=decision");
   revalidatePath("/requests");
   revalidatePath("/admin/requests");

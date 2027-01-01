@@ -18,6 +18,9 @@ export async function calculateAttendance(formData: FormData) {
   if (error) redirect("/admin/attendance?error=calculate");
   revalidatePath("/attendance");
   revalidatePath("/admin/attendance");
+  revalidatePath("/admin/attendance/employees");
+  revalidatePath("/admin/attendance/[dayId]", "page");
+  revalidatePath("/admin/payroll");
   redirect("/admin/attendance?calculated=1");
 }
 
@@ -36,7 +39,10 @@ export async function decideCorrection(formData: FormData) {
   if (error) redirect("/admin/attendance?error=decision");
   revalidatePath("/attendance");
   revalidatePath("/admin/attendance");
-  redirect("/admin/attendance?decided=1");
+  revalidatePath("/admin/attendance/employees");
+  revalidatePath("/admin/attendance/[dayId]", "page");
+  revalidatePath("/admin/payroll");
+  redirect(`/admin/attendance?decided=${parsed.data.decision}`);
 }
 
 export async function voidPunchRecords(formData: FormData) {
@@ -56,5 +62,8 @@ export async function voidPunchRecords(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/attendance");
   revalidatePath("/admin/attendance");
+  revalidatePath("/admin/attendance/employees");
+  revalidatePath("/admin/attendance/[dayId]", "page");
+  revalidatePath("/admin/payroll");
   redirect(`/admin/attendance?deleted=${count}`);
 }

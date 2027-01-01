@@ -33,10 +33,13 @@ export type ScheduleAssignmentInput = {
   shift_id: string | null;
   is_day_off: boolean;
   is_store_closed: boolean;
+  leave_code?: "ANNUAL" | "STORE_ANNUAL";
 };
 
 export const DAY_OFF_VALUE = "day_off";
 export const STORE_CLOSED_VALUE = "store_closed";
+export const ANNUAL_LEAVE_VALUE = "annual_leave";
+export const STORE_ANNUAL_LEAVE_VALUE = "store_annual_leave";
 
 function parseIsoDate(value: string): Date | null {
   if (!isoDatePattern.test(value)) return null;
@@ -127,12 +130,14 @@ export function parseScheduleAssignments(formData: FormData): ScheduleAssignment
   for (const [key, value] of formData.entries()) {
     const match = key.match(assignmentFieldPattern);
     if (!match || typeof value !== "string") continue;
+    const leaveCode = value === ANNUAL_LEAVE_VALUE ? "ANNUAL" : value === STORE_ANNUAL_LEAVE_VALUE ? "STORE_ANNUAL" : undefined;
     assignments.push({
       employee_id: match[1].toLowerCase(),
       work_date: match[2],
-      shift_id: value === "" || value === DAY_OFF_VALUE || value === STORE_CLOSED_VALUE ? null : z.string().uuid().parse(value),
+      shift_id: value === "" || value === DAY_OFF_VALUE || value === STORE_CLOSED_VALUE || leaveCode ? null : z.string().uuid().parse(value),
       is_day_off: value === DAY_OFF_VALUE,
       is_store_closed: value === STORE_CLOSED_VALUE,
+      ...(leaveCode ? { leave_code: leaveCode } : {}),
     });
   }
   return assignments;

@@ -10,7 +10,9 @@ import {
   schedulePeriodSchema,
   selectableShiftCodesForDate,
   shiftMinuteLabel,
+  weekdayShiftCodeForDate,
 } from "../lib/schedules";
+import { restDayWeekdayPlan } from "../lib/four-week-schedule";
 
 describe("schedule week helpers", () => {
   it("normalizes any selected date to Monday", () => {
@@ -53,6 +55,16 @@ describe("schedule week helpers", () => {
     expect(defaultShiftCodeForDate("2026-10-06", "company")).toBeNull();
   });
 
+  it("uses the split weekday shift for a rest-day invitation even on a weekend", () => {
+    const shift = weekdayShiftCodeForDate("2026-11-21");
+    expect(shift).toBe("WEEKDAY_SPLIT_OCT2026");
+    expect(restDayWeekdayPlan(shift, [
+      { start_minute: 600, end_minute: 870 },
+      { start_minute: 990, end_minute: 1260 },
+    ])).toEqual({ start_minute: 600, end_minute: 1260, break_minutes: 180 });
+    expect(restDayWeekdayPlan(shift, [])).toBeNull();
+  });
+
   it("offers holiday shifts on weekdays without changing Monday closure defaults", () => {
     for (const date of ["2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"]) {
       expect(selectableShiftCodesForDate(date)).toEqual(["WEEKDAY_SPLIT_OCT2026", "HOLIDAY_CONTINUOUS"]);
@@ -89,5 +101,16 @@ describe("schedule assignment form", () => {
     const form = new FormData();
     form.set("scheduleVersionId", "not-an-assignment");
     expect(parseScheduleAssignments(form)).toEqual([]);
+  });
+
+  it("keeps statutory and store leave distinct from days off and shift IDs", () => {
+    const employeeId = "11111111-1111-4111-8111-111111111111";
+    const form = new FormData();
+    form.set(assignmentFieldName(employeeId, "2026-11-03"), "annual_leave");
+    form.set(assignmentFieldName(employeeId, "2026-11-04"), "store_annual_leave");
+    expect(parseScheduleAssignments(form)).toEqual([
+      { employee_id: employeeId, work_date: "2026-11-03", shift_id: null, is_day_off: false, is_store_closed: false, leave_code: "ANNUAL" },
+      { employee_id: employeeId, work_date: "2026-11-04", shift_id: null, is_day_off: false, is_store_closed: false, leave_code: "STORE_ANNUAL" },
+    ]);
   });
 });

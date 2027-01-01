@@ -1,4 +1,5 @@
 "use client";
+import { attendanceTimeline, liveAutomaticMeals } from "@/lib/automatic-meals";
 
 import { Camera, ChevronDown, Clock3, List, LoaderCircle, MapPin, QrCode, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -17,8 +18,8 @@ function geolocationMessage(error: GeolocationPositionError): string {
   return "目前無法取得定位，請移至訊號較好的位置再試。";
 }
 
-export function PunchPanel({ enabled, records, initialTimestamp, workDate, hasLunchBreak, children, lunchStartMinute = 840, lunchEndMinute = 960 }: {
-  enabled: boolean; records: FlowRecord[]; initialTimestamp: string; workDate: string; hasLunchBreak: boolean; children?: ReactNode; lunchStartMinute?: number; lunchEndMinute?: number;
+export function PunchPanel({ enabled, records, initialTimestamp, workDate, hasLunchBreak, restDayOvertime = false, children, lunchStartMinute = 840, lunchEndMinute = 960 }: {
+  enabled: boolean; records: FlowRecord[]; initialTimestamp: string; workDate: string; hasLunchBreak: boolean; restDayOvertime?: boolean; children?: ReactNode; lunchStartMinute?: number; lunchEndMinute?: number;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState(enabled ? "" : "此帳號尚未連結在職員工資料。");
@@ -34,7 +35,7 @@ export function PunchPanel({ enabled, records, initialTimestamp, workDate, hasLu
   const videoRef = useRef<HTMLVideoElement>(null);
   const scanLockedRef = useRef(false);
   const [isPending, startTransition] = useTransition();
-  const flow = getPunchFlow(localRecords, now, hasLunchBreak, { lunchStartMinute, lunchEndMinute });
+  const flow = getPunchFlow(localRecords, now, hasLunchBreak, { lunchStartMinute, lunchEndMinute, restDayOvertime });
   const dayChanged = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(now) !== workDate;
 
   useEffect(() => {
@@ -166,8 +167,8 @@ export function PunchPanel({ enabled, records, initialTimestamp, workDate, hasLu
     clock_in: "開始今天的工作，請選擇打卡方式",
     meal_morning: "休息 30 分鐘，結束後自動接續工作",
     lunch_start: `預定 ${shiftMinuteLabel(lunchStartMinute)}–${shiftMinuteLabel(lunchEndMinute)} 午休，返回時打午休結束卡`,
-    lunch_end: "午休結束後，自動開始下午吃飯 30 分鐘倒數",
-    meal_afternoon: "預定 16:30–17:00・休息 30 分鐘",
+    lunch_end: restDayOvertime ? "休息結束，接續工作" : "午休結束後，自動開始下午吃飯 30 分鐘倒數",
+    meal_afternoon: restDayOvertime ? "休息 30 分鐘，結束後自動接續工作" : "預定 16:30–17:00・休息 30 分鐘",
     meal_end: "提前結束會依實際休息時間計算",
     clock_out: "離開前完成下班打卡",
   };
@@ -202,18 +203,18 @@ export function PunchPanel({ enabled, records, initialTimestamp, workDate, hasLu
         <CorrectionForm enabled={enabled} compact />
       </div>
       {otherOpen ? <div id="home-punch-options" className="punch-action-options">{(Object.keys(punchActionLabels) as PunchAction[])
-        .filter(action => (hasLunchBreak || !["lunch_start", "lunch_end"].includes(action)) && (action !== "meal_end" || flow.remainingSeconds > 0))
+        .filter(action => (hasLunchBreak || restDayOvertime || !["lunch_start", "lunch_end"].includes(action)) && (action !== "meal_end" || flow.remainingSeconds > 0))
         .map(action => <button disabled={isPending || (action !== "meal_end" && flow.done.has(action))} key={action} onClick={() => { setSelectedAction(action); setMessage(""); setMethodOpen(true); }} type="button">{punchActionLabels[action]}{flow.done.has(action) && action !== "meal_end" ? " ✓" : ""}</button>)}</div> : null}
       <PushReminderSettings />
       {flow.remainingSeconds > 0 ? <button className="home-early-end" disabled={!enabled || isPending || dayChanged} onClick={() => { setSelectedAction("meal_end"); setMessage(""); setMethodOpen(true); }} type="button">提前結束休息</button> : null}
       {message ? <p aria-live="polite" className="punch-message">{message}</p> : null}
     </section>
     {children}
-    <details className="punch-today-events home-events-card"><summary><span><Clock3 size={18} />今日打卡紀錄 <small>{flow.events.length} 筆</small></span><ChevronDown size={18} /></summary>
-      {flow.events.length ? <ol>{flow.events.map(event => <li key={event.id}>
+    <details className="punch-today-events home-events-card"><summary><span><Clock3 size={18} />今日打卡紀錄 <small>{flow.events.length + liveAutomaticMeals(flow.events).length} 筆</small></span><ChevronDown size={18} /></summary>
+      {flow.events.length ? <ol>{attendanceTimeline(flow.events, liveAutomaticMeals(flow.events)).map(item => { if (item.kind === "automatic") return <li key={item.record.id}><time>{new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(item.record.started_at))}</time><span>開始下午吃飯<small className="home-auto-meal-note">系統自動 · 餐休結束 {new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(item.record.resumes_at))} 後起算上班</small></span></li>; const event=item.record; return <li key={event.id}>
         <time>{new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }).format(new Date(event.occurred_at))}</time>
-        <span>{punchActionLabels[event.action]}{event.starts_afternoon_meal ? <small className="home-auto-meal-note">自動開始下午吃飯 30 分鐘</small> : null}</span>
-      </li>)}</ol> : <p className="home-schedule-note">今天還沒有打卡紀錄</p>}
+        <span>{punchActionLabels[event.action]}</span>
+      </li>; })}</ol> : <p className="home-schedule-note">今天還沒有打卡紀錄</p>}
       <p className="home-schedule-note">正式時間以伺服器收到打卡的時間為準。</p>
     </details>
       {methodOpen ? createPortal(<div className="qr-scanner-backdrop">

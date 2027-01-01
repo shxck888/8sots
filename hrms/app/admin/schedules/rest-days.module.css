@@ -1,0 +1,26 @@
+.panel { margin: 16px 0; padding: 16px; }
+.header, .actions, .records li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.header h2, .header p { margin: 0 0 4px; }
+.actions { justify-content: flex-start; }
+.actions a { text-decoration: underline; }
+.setup { margin: 12px 0; padding: 12px; background: #f5f1e9; border-radius: 8px; }
+.setup p { margin: 0 0 8px; }
+.tableWrap { overflow-x: auto; }
+.line, .warning { display: block; margin-top: 4px; }
+.warning { color: #994320 !important; }
+.details summary { cursor: pointer; text-decoration: underline; }
+.details { min-width: 6rem; }
+.details[open] { min-width: min(29rem, 75vw); }
+.records { padding: 0; margin: 8px 0; list-style: none; }
+.records li { border-bottom: 1px solid #dce4de; padding: 8px 0; }
+.invite fieldset { min-inline-size: 0; border: 0; margin: 10px 0; padding: 0; }
+.invite legend { padding: 0; margin-bottom: 6px; font-weight: 650; }
+.dateOptions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dateLabel { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #d5dfd9; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.dateLabel input { accent-color: var(--green-2); }
+.dateLabel:has(input:checked) { background: #e5f0e9; border-color: #80a996; }
+.backfill { margin-top: 12px; }
+.backfill .dateOption:has(input:checked) { flex-basis: 100%; }
+.dateOption:not(:has(input:checked)) .consentNote { display: none; }
+.consentNote { display: grid; gap: 4px; margin-top: 6px; }
+.consentNote input { width: min(100%, 28rem); padding: 6px; color: inherit; background: white; border: 1px solid #bfc9c1; border-radius: 6px; }

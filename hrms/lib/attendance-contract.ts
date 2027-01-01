@@ -17,7 +17,7 @@ export const correctionInputSchema = z.object({
   proposedOccurredAt: z.iso.datetime({ offset: true }),
   timezone: z.string().trim().min(1).max(64)
     .regex(/^[A-Za-z_]+\/[A-Za-z0-9_+/-]+(?:\/[A-Za-z0-9_+/-]+)*$/),
-  reason: z.string().trim().min(10).max(500),
+  reason: z.string().trim().min(5).max(500),
   idempotencyKey: z.uuid(),
 });
 

@@ -56,6 +56,7 @@ export default async function EditEmployeePage({ params, searchParams }: {
     <>
       <Link className="admin-back" href="/admin/employees"><ChevronLeft size={16} /> 返回員工列表</Link>
       <header className="admin-page-header compact"><div><span className="admin-eyebrow">EDIT EMPLOYEE</span><h1>編輯員工</h1><p>{employee.employee_no} · {employee.full_name}</p></div></header>
+      {!employee.archived_at ? <Link className="admin-back-link" href={`/admin/annual-leave?employee=${id}`}>查看這位員工的特休餘額與核准扣抵明細</Link> : null}
       {query.archived ? <div className="admin-success">員工已封存並停用登入。</div> : null}
       {query.restored ? <div className="admin-success">員工已恢復為在職狀態。</div> : null}
       {query.authWarning ? <div className="admin-form-error">員工已封存且站內權限已停用，但 Auth 帳號封鎖未完成；請聯絡系統管理員檢查。</div> : null}

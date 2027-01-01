@@ -1,4 +1,5 @@
 import { holidayKindLabels, type HolidayKind } from "./holidays";
+import { displayWorkMinutes, shiftScheduleDate, type FourWeekSchedule } from "./four-week-schedule";
 
 export type ScheduleWarningLevel = "warn" | "info";
 
@@ -24,6 +25,7 @@ export type ScheduleWarningAssignment = {
   employee_id: string;
   work_date: string;
   shift_id: string | null;
+  leave_code?: string | null;
 };
 
 export type ScheduleWarningInput = {
@@ -38,6 +40,32 @@ function shortDate(iso: string): string {
   return `${Number(month)}/${Number(day)}`;
 }
 
+/** Totals are reminders even while the remaining weeks are still being arranged. */
+export function computeFourWeekScheduleWarnings(cycle: FourWeekSchedule): ScheduleWarning[] {
+  const warnings: ScheduleWarning[] = [];
+  const firstHalfEnd = shiftScheduleDate(cycle.start, 13);
+  for (const employee of cycle.employees) {
+    if (!employee.eligible) continue;
+    const prefix = `${employee.name}（${cycle.start} 至 ${cycle.end}）`;
+    const minutes = employee.days.reduce((sum, day) => sum + day.normal_minutes, 0);
+    const longDays = employee.days.filter(day => day.normal_minutes > 600);
+    if (longDays.length || minutes > 9600) {
+      warnings.push({ level: "warn", code: `four_week_hours:${cycle.start}:${employee.id}`,
+        message: `${prefix}：${longDays.length ? `${longDays.map(day => shortDate(day.date)).join("、")} 正常工時超過每日 10 小時；` : ""}四週排定 ${displayWorkMinutes(minutes)}${minutes > 9600 ? "，超過 160 小時" : ""}。此為提醒，仍可發布班表。` });
+    }
+    if (!employee.applies_full_cycle) continue;
+    const regular = employee.days.filter(day => day.kind === "regular_off");
+    const first = regular.filter(day => day.date <= firstHalfEnd).length;
+    const second = regular.length - first;
+    const rest = employee.days.filter(day => day.kind === "rest").length;
+    if (first < 2 || second < 2 || rest < 4) {
+      warnings.push({ level: "warn", code: `four_week_rest:${cycle.start}:${employee.id}`,
+        message: `${prefix}：前兩週例假 ${first}/2 天、後兩週例假 ${second}/2 天、休息日 ${rest}/4 天，排休尚待補足。此為提醒，仍可發布班表。` });
+    }
+  }
+  return warnings;
+}
+
 /**
  * Advisory pre-publish integrity checks for a weekly schedule. All findings are
  * advisory. Default weekday/holiday shifts are enforced while editing; warnings
@@ -48,7 +76,7 @@ export function computeScheduleWarnings(input: ScheduleWarningInput): ScheduleWa
   const warnings: ScheduleWarning[] = [];
   const weekSet = new Set(weekDates);
 
-  const scheduled = assignments.filter((a) => a.shift_id && weekSet.has(a.work_date));
+  const scheduled = assignments.filter((a) => a.shift_id && !a.leave_code && weekSet.has(a.work_date));
 
   if (employees.length > 0 && scheduled.length === 0) {
     warnings.push({

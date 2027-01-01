@@ -7,7 +7,7 @@ import { getWorkspaceContext } from "@/lib/workspace";
 
 export async function requestPunchCorrection(input: unknown): Promise<CorrectionActionState> {
   const parsed = correctionInputSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "請確認日期、時間與至少 10 字的更正原因。" };
+  if (!parsed.success) return { ok: false, message: "請確認日期、時間與至少 5 字的更正原因。" };
   const workspace = await getWorkspaceContext();
   if (!workspace?.tenantId) return { ok: false, message: "登入或組織資料已失效。" };
   const supabase = await createSupabaseServerClient();

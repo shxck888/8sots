@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/workspace-shell";
 import { LiveClock } from "@/app/live-clock";
 import { PunchPanel } from "@/app/punch/punch-panel";
-import { getMyPublishedSchedule } from "@/lib/my-schedule";
+import { displayRestDayTime } from "@/lib/four-week-schedule";
+import { getMyPublishedSchedule, getMyRestDayOvertime } from "@/lib/my-schedule";
 import { getUnreadNotificationCount } from "@/lib/notifications";
 import { getEmployeePunchContext } from "@/lib/punches";
 import { formatScheduledHours, getMonthBounds, taipeiDateKey } from "@/lib/schedule-display";
@@ -27,18 +28,22 @@ export default async function Home() {
 
   const now = new Date();
   const today = taipeiDateKey(now);
-  const [schedule, punches, unreadNotifications] = workspace.tenantId
+  const [schedule, punches, unreadNotifications, restDay] = workspace.tenantId
       ? await Promise.all([getMyPublishedSchedule({
         ...getMonthBounds(today),
         employeeId: workspace.employeeId,
-      }), getEmployeePunchContext({ limit: 200, employeeId: workspace.employeeId, tenantId: workspace.tenantId }), getUnreadNotificationCount(workspace.tenantId)])
-    : [{ employeeId: null, entries: [], daysOff: [], storeClosed: [] }, { employeeId: null, records: [], policy: { configured: false } }, 0];
-  const todaySchedule = schedule.entries.find((entry) => entry.workDate === today);
-  const scheduledMinutes = schedule.entries.reduce((total, entry) => total + entry.totalMinutes, 0);
+      }), getEmployeePunchContext({ limit: 200, employeeId: workspace.employeeId, tenantId: workspace.tenantId }),
+        getUnreadNotificationCount(workspace.tenantId), getMyRestDayOvertime(workspace.tenantId, workspace.employeeId, today, today)])
+    : [{ employeeId: null, entries: [], daysOff: [] as string[], storeClosed: [] as string[] }, { employeeId: null, records: [], policy: { configured: false } }, 0, { rows: [] }];
+  const acceptedRest = restDay.rows.find(item => item.status === "accepted");
+  const restDayHours = acceptedRest ? `${displayRestDayTime(acceptedRest.start_minute)}–${displayRestDayTime(acceptedRest.end_minute)}` : null;
+  const todayEntry = schedule.entries.find((entry) => entry.workDate === today);
+  const todaySchedule = todayEntry?.leaveCode ? undefined : todayEntry;
+  const scheduledMinutes = schedule.entries.reduce((total, entry) => total + (entry.leaveCode ? 0 : entry.totalMinutes), 0);
   const todayLabel = new Intl.DateTimeFormat("zh-TW", {
     day: "numeric", month: "numeric", timeZone: "Asia/Taipei", weekday: "long",
   }).format(now);
-  const todayOff = schedule.storeClosed.includes(today) ? "例假（店休）" : schedule.daysOff.includes(today) ? "休息日（休假）" : null;
+  const todayOff = todayEntry?.leaveCode === "ANNUAL" ? "特休" : todayEntry?.leaveCode === "STORE_ANNUAL" ? "店內年假" : schedule.storeClosed.includes(today) ? "例假（店休）" : schedule.daysOff.includes(today) ? "休息日（休假）" : null;
 
   return (
     <WorkspaceShell
@@ -62,16 +67,17 @@ export default async function Home() {
         <section className="clock-card">
           <div className="clock-copy">
             <LiveClock initialTimestamp={now.toISOString()} />
-            <p className="shift-note">{todaySchedule ? `今日班別：${todaySchedule.shiftName}` : todayOff ?? "今日沒有已發布的排班"}</p>
+            <p className="shift-note">{restDayHours ? "休息日・自願出勤" : todaySchedule ? `今日班別：${todaySchedule.shiftName}` : todayOff ?? "今日沒有已發布的排班"}</p>
           </div>
         </section>
 
         <PunchPanel key={`${today}:${punches.records.map(record => record.id).join(",")}`} enabled={Boolean(punches.employeeId)}
           records={punches.records.filter((record) => record.work_date === today)}
           initialTimestamp={now.toISOString()} workDate={today}
+          restDayOvertime={Boolean(acceptedRest)}
           hasLunchBreak={isLunchShiftCode(todaySchedule?.shiftCode) && todaySchedule?.segments.length === 2}
           lunchStartMinute={isLunchShiftCode(todaySchedule?.shiftCode) ? todaySchedule?.segments[0]?.endMinute : undefined} lunchEndMinute={todaySchedule?.segments[1]?.startMinute}>
-          <TodayScheduleCard entry={todaySchedule} workDate={today} linked={Boolean(schedule.employeeId)} dayOff={todayOff} />
+          <TodayScheduleCard entry={todaySchedule} workDate={today} linked={Boolean(schedule.employeeId)} dayOff={todayOff} restDayHours={restDayHours} />
         </PunchPanel>
 
         <details className="summary-card home-month-summary">

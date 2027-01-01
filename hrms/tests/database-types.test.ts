@@ -43,6 +43,9 @@ describe("generated database types", () => {
           "prevent_punch_record_mutation",
           "apply_punch_geofence",
           "guard_payroll_history",
+          "guard_payroll_receipt_history",
+          "guard_payroll_advance_history",
+          "void_receipts_on_payroll_reopen",
           "enforce_submission_rate_limit",
           "notify_work_request_event",
           "notify_correction_event",
@@ -54,6 +57,9 @@ describe("generated database types", () => {
           "guard_hire_date_annual_leave_history",
           "queue_meal_push",
           "stamp_afternoon_meal",
+          "stamp_employee_payroll_revision",
+          "capture_automatic_meal_event",
+          "guard_natural_disaster_history",
         ].includes(entity),
     );
 

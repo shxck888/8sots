@@ -1,0 +1,62 @@
+.panel {
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.panel h2 { margin: 0 0 10px; font-size: 20px; }
+.panel p { margin: 8px 0; line-height: 1.6; }
+.panel header { margin-bottom: 14px; }
+
+.create, .operation {
+  display: grid;
+  align-items: end;
+  gap: 14px;
+}
+
+.create { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.operation { max-width: 34rem; justify-items: start; }
+.operation label:not(.check), .create label:not(.check), .filter label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.operation label:not(.check) { width: 100%; }
+.operation input:not([type="checkbox"]), .operation textarea, .create input:not([type="checkbox"]), .create select, .filter input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.check { display: flex; align-items: flex-start; gap: 9px; line-height: 1.55; }
+.check input { width: 19px; height: 19px; flex: none; accent-color: #24634f; }
+.create .check { grid-column: 1 / -1; }
+.create button { grid-column: 1 / -1; justify-self: start; }
+.create [role="alert"] { grid-column: 1 / -1; }
+.filter, .historyHeader, .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.historyHeader { justify-content: space-between; }
+.panel nav { margin-top: 16px; }
+.textLink { color: #24634f; text-decoration: underline; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin: 10px 0 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 5px 0 0; overflow-wrap: anywhere; }
+.panel details { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.panel details summary { cursor: pointer; font-weight: 600; }
+.panel details form { margin-top: 12px; }
+.actions { align-items: center; }
+.signatureFacts { margin: 12px 0 22px; }
+
+@media (max-width: 760px) {
+  .create { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: 16px; }
+}
+
+@media (max-width: 400px) {
+  .create { grid-template-columns: 1fr; }
+}

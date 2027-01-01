@@ -15,7 +15,13 @@ const actionLabels: Record<string, string> = {
   "employee.account_status_changed": "變更帳號狀態", "employee.username_changed": "變更登入帳號", "employee.password_reset": "重設員工密碼", "auth.password_changed": "管理員變更自己的密碼",
   "schedule.draft_created": "建立班表草稿", "schedule.assignments_saved": "儲存班表", "schedule.published": "發布班表",
   "payroll.compensation_created": "建立薪資版本", "payroll.period_created": "建立薪資月份", "payroll.draft_calculated": "試算薪資",
+  "payroll.participation_changed": "變更是否計薪", "payroll.receipt_signed": "領薪簽收並發布", "payroll.receipts_voided": "薪資退回，簽收版本作廢",
   "payroll.adjustment_added": "新增薪資調整", "payroll.adjustment_removed": "移除薪資調整", "payroll.status_changed": "變更薪資狀態",
+  "payroll.advance_created": "建立薪資預支", "payroll.advance_pay": "確認預支付款", "payroll.advance_sign": "電子簽收預支",
+  "payroll.advance_paper": "登記預支紙本簽收", "payroll.advance_reconcile": "確認預支付款憑證",
+  "payroll.advance_cancel": "取消待付預支", "payroll.advance_reverse": "更正預支付款",
+  "payroll.advance_archived": "封存薪資預支", "payroll.advance_restored": "恢復薪資預支清單顯示",
+  "payroll.advance_settlement_resolved": "登記預支例外結算約定",
   "settings.workplace_created": "建立門市設定", "settings.payroll_created": "建立薪資週期設定",
 };
 

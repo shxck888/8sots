@@ -36,6 +36,12 @@ type PayrollFunctions = {
   };
 };
 
+type AttendanceFunctions = {
+  get_automatic_meal_records: Omit<GeneratedFunctions["get_automatic_meal_records"], "Args"> & {
+    Args: Omit<GeneratedFunctions["get_automatic_meal_records"]["Args"], "p_employee_id"> & { p_employee_id?: string | null };
+  };
+};
+
 /**
  * Application database contract.
  *
@@ -48,7 +54,7 @@ export type Database = Omit<GeneratedDatabase, "public"> & {
   public: Omit<PublicSchema, "Functions"> & {
     Functions: Omit<
       GeneratedFunctions,
-      keyof EmployeeMasterFunctions | keyof PayrollFunctions
-    > & EmployeeMasterFunctions & PayrollFunctions;
+      keyof EmployeeMasterFunctions | keyof PayrollFunctions | keyof AttendanceFunctions
+    > & EmployeeMasterFunctions & PayrollFunctions & AttendanceFunctions;
   };
 };

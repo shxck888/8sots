@@ -109,7 +109,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <label>就保員工負擔（%）<input name="employmentEmployeeShare" type="number" min="0" max="100" step="0.0001" defaultValue={ppmToPercentage(latestStatutory?.employment_employee_share_ppm)} required/></label>
         <label>健保費率（%）<input name="healthInsuranceRate" type="number" min="0" max="100" step="0.0001" defaultValue={ppmToPercentage(latestStatutory?.health_insurance_rate_ppm)} required/></label>
         <label>健保員工負擔（%）<input name="healthEmployeeShare" type="number" min="0" max="100" step="0.0001" defaultValue={ppmToPercentage(latestStatutory?.health_employee_share_ppm)} required/></label>
-        <label>雇主勞退提繳（%）<input name="pensionEmployerRate" type="number" min="0" max="100" step="0.0001" defaultValue={ppmToPercentage(latestStatutory?.pension_employer_rate_ppm)} required/></label>
+        <label>雇主勞退提繳（%）<input name="pensionEmployerRate" type="number" min="0" max="100" step="0.0001" defaultValue={latestStatutory ? ppmToPercentage(latestStatutory.pension_employer_rate_ppm) : 6} required/></label>
         <label>月薪時薪換算除數<input name="monthlyHourDivisor" type="number" min="1" max="744" defaultValue={latestStatutory?.monthly_hour_divisor ?? 240} required/></label>
         <label>加班第 1 級分鐘<input name="overtimeTier1Minutes" type="number" min="0" max="480" defaultValue={latestStatutory?.overtime_tier_1_minutes ?? 120} required/></label>
         <label>第 1 級倍數<input name="overtimeTier1Multiplier" type="number" min="1" max="5" step="0.000001" defaultValue={ppmToMultiplier(latestStatutory?.overtime_tier_1_multiplier_ppm ?? 1_333_333)} required/></label>

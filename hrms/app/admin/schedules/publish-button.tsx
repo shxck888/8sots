@@ -4,13 +4,14 @@ import { Send, X } from "lucide-react";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
-export function PublishButton({ disabled = false }: { disabled?: boolean }) {
+export function PublishButton({ disabled = false, warningCount = 0 }: { disabled?: boolean; warningCount?: number }) {
   const [confirming, setConfirming] = useState(false);
   const { pending } = useFormStatus();
 
   if (confirming) {
     return (
       <div className="schedule-publish-confirm" role="group" aria-label="確認發布班表">
+        {warningCount > 0 ? <span role="status">有 {warningCount} 項排班提醒，仍可確認發布。</span> : null}
         <button
           className="admin-button secondary"
           disabled={pending}

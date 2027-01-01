@@ -20,7 +20,8 @@ describe("attendance contracts", () => {
       workDate: "2026-08-25",
     };
     expect(correctionInputSchema.safeParse(input).success).toBe(true);
-    expect(correctionInputSchema.safeParse({ ...input, reason: "忘記" }).success).toBe(false);
+    expect(correctionInputSchema.safeParse({ ...input, reason: "忘記打卡了" }).success).toBe(true);
+    expect(correctionInputSchema.safeParse({ ...input, reason: "忘記打卡" }).success).toBe(false);
   });
 
   it("limits correction decisions to approved or rejected", () => {
@@ -35,7 +36,7 @@ describe("attendance contracts", () => {
     expect(adminPage).toContain("/admin/attendance/${day.id}");
     expect(detailPage).toContain("班段計算明細");
     expect(detailPage).toContain("異常證據");
-    expect(detailPage).toContain("當日原始打卡");
+    expect(detailPage).toContain("當日打卡與系統紀錄");
   });
 
   it("shows calculated results beside raw punches and keeps correction fields in an on-demand drawer", () => {
@@ -47,5 +48,7 @@ describe("attendance contracts", () => {
     expect(correctionForm).toContain("申請補打卡");
     expect(correctionForm).toContain("correction-drawer");
     expect(correctionForm).toContain('role="dialog"');
+    expect(correctionForm).toContain('name="proposedTime" required step={60} type="time"');
+    expect(correctionForm).toContain('minLength={5} name="reason"');
   });
 });
