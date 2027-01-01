@@ -54,7 +54,7 @@ export function IncomeTaxFields({ monthlySalaryCents, defaultYear }: {
       ? "依所選員工與生效日的月薪版本帶入應稅薪資；時薪制請填當月總額。請扣除免稅項目及勞退自提，年終等非每月給付獎金另計。所得稅扶養人數與健保眷口分開設定。"
       : "依會計核定金額填入，不使用自動試算。"}
       本次金額會存入投保版本，之後薪資或稅務條件異動時，請重新試算並建立新版。需修正金額可改選「會計人工填寫」。
-      <a href="https://www.ntbca.gov.tw/singlehtml/a15c33c827e4470c9263930ab2087812?cntId=822c27718d4c4cb8beaf536773e81dca" target="_blank" rel="noreferrer">查看官方 115 年度稅額表</a>
+      <a href="https://www.ntbca.gov.tw/singlehtml/a15c33c827e4470c9263930ab2087812?cntId=822c27718d4c4cb8beaf536773e81dca" target="_blank" rel="noreferrer">查看官方 115／116 年度稅額表</a>
     </p>
   </>;
 }

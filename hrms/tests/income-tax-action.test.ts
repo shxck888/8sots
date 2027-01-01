@@ -62,8 +62,32 @@ describe("saving income-tax estimates", () => {
 
   it("rejects unsupported years without saving a profile", async () => {
     const form = profileForm();
-    form.set("taxYear", "2027");
+    form.set("taxYear", "2028");
     await expect(saveStatutoryProfile(form)).rejects.toThrow("error=income-tax");
     expect(rpc.mock.calls.some(([name]) => name === "save_employee_statutory_profile")).toBe(false);
+  });
+
+  it("saves 116 employment ceilings and records the correct insurance / payment years", async () => {
+    const form = profileForm();
+    for (const [key,value] of Object.entries({ effectiveFrom:"2027-01-01", taxYear:"2027", insuranceSetupVersion:"1", insuranceMonthlySalary:"49000", referenceSalary:"0", occupationInsuredSalary:"50600", occupationInsuranceRate:"0.21", employmentInsuredSalary:"50600", healthInsuredSalary:"50600", pensionSalary:"50600", taxMonthlySalary:"49000" })) form.set(key,value);
+    await expect(saveStatutoryProfile(form)).rejects.toThrow("saved=statutory-profile");
+    const saved = rpc.mock.calls.find(([name]) => name === "save_employee_statutory_profile")?.[1];
+    expect(saved).toMatchObject({ p_effective_from:"2027-01-01", p_labor_insured_salary_cents:4580000, p_employment_insured_salary_cents:5060000, p_income_tax_withholding_cents:0 });
+    expect(saved.p_note).toContain('"i":2027');
+    expect(saved.p_note).toContain('"y":2027');
+  });
+
+  it("rejects a 115-only full-time grade when saving a 116 setup", async () => {
+    const form = profileForm();
+    for (const [key,value] of Object.entries({ effectiveFrom:"2027-01-01", taxYear:"2027", insuranceSetupVersion:"1", insuranceMonthlySalary:"30300", referenceSalary:"0", occupationInsuredSalary:"30900", occupationInsuranceRate:"0.21", laborInsuredSalary:"30300" })) form.set(key,value);
+    await expect(saveStatutoryProfile(form)).rejects.toThrow("error=insurance-grade");
+    expect(rpc.mock.calls.some(([name]) => name === "save_employee_statutory_profile")).toBe(false);
+  });
+
+  it("continues to accept the reported 2026/12/16 effective date", async () => {
+    const form = profileForm();
+    form.set("effectiveFrom", "2026-12-16");
+    await expect(saveStatutoryProfile(form)).rejects.toThrow("saved=statutory-profile");
+    expect(rpc).toHaveBeenCalledWith("save_employee_statutory_profile", expect.objectContaining({ p_effective_from:"2026-12-16", p_income_tax_withholding_cents:202000 }));
   });
 });

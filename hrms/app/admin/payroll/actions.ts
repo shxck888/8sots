@@ -12,7 +12,7 @@ import {
 } from "@/lib/payroll-contract";
 import { percentageToPpm } from "@/lib/operations-settings";
 import { calculateMonthlyIncomeTax, incomeTaxCalculationNote } from "@/lib/income-tax";
-import { healthGrades, insuranceSetupNote, laborGrades, occupationGrades, partTimeLaborGrades, pensionGrades, referenceGrades } from "@/lib/payroll-insurance";
+import { insuranceRulesForYear, insuranceSetupNote } from "@/lib/payroll-insurance";
 
 async function payrollContext() {
   const workspace = await getWorkspaceContext();
@@ -75,18 +75,20 @@ export async function saveStatutoryProfile(formData: FormData) {
       partTime: formData.get("partTime") === "1", taxMethod,
       taxDependents: formData.get("taxDependentCount") ?? "0", taxYear: formData.get("taxYear") ?? data.effectiveFrom.slice(0, 4),
     });
-    if (!setup.success || data.effectiveFrom.slice(0, 4) !== "2026") redirect("/admin/payroll?error=insurance-grade");
+    const rules = insuranceRulesForYear(Number(data.effectiveFrom.slice(0, 4)));
+    if (!setup.success || !rules) redirect("/admin/payroll?error=insurance-grade");
     const values = setup.data;
-    const laborOptions = values.partTime ? partTimeLaborGrades : laborGrades;
+    const laborOptions = values.partTime ? rules.partTimeLaborGrades : rules.laborGrades;
+    const employmentOptions = values.partTime ? rules.partTimeEmploymentGrades : rules.employmentGrades;
     const gradeChecks: [string, number[]][] = [
-      [data.laborInsuredSalary, laborOptions], [data.employmentInsuredSalary, laborOptions],
-      [data.healthInsuredSalary, healthGrades], [data.pensionSalary, pensionGrades],
-      [values.occupationSalary, occupationGrades], [values.referenceSalary, referenceGrades],
+      [data.laborInsuredSalary, laborOptions], [data.employmentInsuredSalary, employmentOptions],
+      [data.healthInsuredSalary, rules.healthGrades], [data.pensionSalary, rules.pensionGrades],
+      [values.occupationSalary, rules.occupationGrades], [values.referenceSalary, rules.referenceGrades],
     ];
     if (gradeChecks.some(([value, options]) => Number(value) !== 0 && !options.includes(Number(value)))) redirect("/admin/payroll?error=insurance-grade");
-    if (toCents(values.salary) >= 2950000 && Number(data.pensionSalary) > 0 && Number(data.pensionSalary) < Math.min(150000, Math.max(Number(data.laborInsuredSalary), Number(data.employmentInsuredSalary), Number(data.healthInsuredSalary), Number(values.occupationSalary)))) redirect("/admin/payroll?error=insurance-grade");
+    if (toCents(values.salary) >= rules.minimumMonthlyWage * 100 && Number(data.pensionSalary) > 0 && Number(data.pensionSalary) < Math.min(150000, Math.max(Number(data.laborInsuredSalary), Number(data.employmentInsuredSalary), Number(data.healthInsuredSalary), Number(values.occupationSalary)))) redirect("/admin/payroll?error=insurance-grade");
     data.note = [data.note, insuranceSetupNote({
-      v: 1, s: toCents(values.salary), c: toCents(values.referenceSalary), o: toCents(values.occupationSalary),
+      v: 1, i: rules.year, s: toCents(values.salary), c: toCents(values.referenceSalary), o: toCents(values.occupationSalary),
       r: Math.round(values.occupationRate * 10000), p: values.partTime,
       t: values.taxMethod, d: values.taxDependents, y: values.taxYear,
       ...(values.taxMethod !== "manual" && formData.get("taxSalaryOverridden") === "1" ? { a: toCents(String(formData.get("taxMonthlySalary"))) } : {}),

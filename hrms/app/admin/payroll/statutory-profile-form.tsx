@@ -4,9 +4,8 @@ import { useState } from "react";
 import { formatMoney } from "@/lib/payroll-contract";
 import { calculateMonthlyIncomeTax, incomeTaxMethods, type IncomeTaxMethod } from "@/lib/income-tax";
 import {
-  calculateInsuranceCosts, deriveInsuranceBases, editableProfileNote, gradeForSalary, healthGrades,
-  insurancePremium, laborGrades, moneyInputCents, occupationGrades, partTimeLaborGrades,
-  pensionGrades, readInsuranceSetup, referenceGrades, standardInsuranceRates,
+  calculateInsuranceCosts, deriveInsuranceBases, editableProfileNote, gradeForSalary,
+  insurancePremium, insuranceRatesForYear, insuranceRulesForYear, moneyInputCents, readInsuranceSetup,
   type InsuranceBases, type InsuranceRates,
 } from "@/lib/payroll-insurance";
 import { saveStatutoryProfile } from "./actions";
@@ -28,26 +27,37 @@ export function StatutoryProfileForm({ employees, compensations, profiles = [], 
   const compensation = compensations.find(item => item.employeeId === employeeId && item.effectiveFrom <= effectiveFrom);
   const profile = profiles.find(item => item.employeeId === employeeId && item.effectiveFrom <= effectiveFrom);
   const rates = rateVersions.find(item => item.effectiveFrom <= effectiveFrom);
+  const rules = insuranceRulesForYear(Number(effectiveFrom.slice(0, 4)));
+  const referenceYear = rules?.year ?? 2027;
+  const rateNotice = rates && referenceYear === 2027 && (rates.effectiveFrom < "2027-01-01" || rates.labor !== 120000)
+    ? "勞保按 116 年度 12% 試算，其他費率沿用公司最新版本；正式計薪前請建立 116 年度公司費率版本。"
+    : rates ? "依公司當期費率計算。" : `目前採 ${referenceYear - 1911} 年度一般受僱者參考費率，正式計薪前需建立公司費率。`;
   return <form action={saveStatutoryProfile} className="insurance-form">
     <div className="insurance-employee-row">
       <label>員工<select name="employeeId" required value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
         <option value="" disabled>選擇員工</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employee_no} · {employee.full_name}</option>)}
       </select></label>
-      <span>115 年度 · 全月試算<br/><small>{effectiveFrom.replaceAll("-", "/")} 起生效，可在進階設定調整</small></span>
+      <span>{rules ? `${rules.year - 1911} 年度` : "請確認年度"} · 全月試算<br/><small>{effectiveFrom.replaceAll("-", "/")} 起生效，可在進階設定調整</small></span>
     </div>
-    <InsuranceEditor key={`${employeeId}:${effectiveFrom}`} initialSalaryCents={compensation?.monthlySalaryCents ?? null} profile={profile}
-      rates={rates ?? standardInsuranceRates} hasCompanyRates={Boolean(rates)} effectiveFrom={effectiveFrom}
-      onEffectiveFromChange={setEffectiveFrom} employeeSelected={Boolean(employeeId)} today={today}/>
+    <InsuranceEditor key={employeeId} initialSalaryCents={compensation?.monthlySalaryCents ?? null} profile={profile}
+      rates={insuranceRatesForYear(referenceYear, rates)} rateNotice={rateNotice} effectiveFrom={effectiveFrom}
+      onEffectiveFromChange={setEffectiveFrom} employeeSelected={Boolean(employeeId)}/>
   </form>;
 }
 
-function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, effectiveFrom, onEffectiveFromChange, employeeSelected, today }: {
-  initialSalaryCents: number | null; profile?: Profile; rates: InsuranceRates; hasCompanyRates: boolean;
-  effectiveFrom: string; onEffectiveFromChange: (value: string) => void; employeeSelected: boolean; today: string;
+function InsuranceEditor({ initialSalaryCents, profile, rates, rateNotice, effectiveFrom, onEffectiveFromChange, employeeSelected }: {
+  initialSalaryCents: number | null; profile?: Profile; rates: InsuranceRates; rateNotice: string;
+  effectiveFrom: string; onEffectiveFromChange: (value: string) => void; employeeSelected: boolean;
 }) {
+  const supportedRules = insuranceRulesForYear(Number(effectiveFrom.slice(0, 4)));
+  const [lastValidYear, setLastValidYear] = useState(supportedRules?.year ?? 2027);
+  const rules = supportedRules ?? insuranceRulesForYear(lastValidYear)!;
+  const { year, healthGrades, pensionGrades, laborGrades, employmentGrades,
+    partTimeLaborGrades, partTimeEmploymentGrades, occupationGrades, referenceGrades } = rules;
   const previous = readInsuranceSetup(profile?.note);
   const initial = initialSalaryCents ?? previous?.s ?? null;
-  const restoreGrades = previous !== null && previous.s === initial;
+  const sameInsuranceYear = previous !== null && (previous.i ?? Number(profile?.effectiveFrom.slice(0, 4))) === year;
+  const restoreGrades = sameInsuranceYear && previous.s === initial;
   const [salary, setSalary] = useState(initial === null ? "" : String(initial / 100));
   const [partTime, setPartTime] = useState(previous?.p ?? false);
   const [reference, setReference] = useState<number | null>(restoreGrades && previous.c > 0 ? previous.c : null);
@@ -55,7 +65,9 @@ function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, 
     if (!profile) return {};
     const result: Partial<InsuranceBases> = {};
     for (const key of ["labor", "employment", "health", "pension"] as const) {
-      const options = key === "health" ? healthGrades : key === "pension" ? pensionGrades : partTime ? partTimeLaborGrades : laborGrades;
+      const options = key === "health" ? healthGrades : key === "pension" ? pensionGrades
+        : key === "employment" ? partTime ? partTimeEmploymentGrades : employmentGrades
+        : partTime ? partTimeLaborGrades : laborGrades;
       if (profile[key] === 0 || (restoreGrades && options.includes(profile[key] / 100))) result[key] = profile[key];
     }
     if (restoreGrades) result.occupation = previous.o;
@@ -67,20 +79,20 @@ function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, 
   // The accountant's supplied cost table uses 0.21%; allow the unit's approved rate to override it.
   const [occupationRate, setOccupationRate] = useState(String((previous?.r ?? 2100) / 10000));
   const [taxMethod, setTaxMethod] = useState<IncomeTaxMethod | "manual">(previous?.t ?? ((profile?.incomeTaxCents ?? 0) > 0 ? "manual" : "resident-table"));
-  const [taxYear, setTaxYear] = useState(String(previous?.y ?? Number(today.slice(0, 4))));
+  const [taxYear, setTaxYear] = useState(String(sameInsuranceYear ? previous.y : year));
   const [taxDependents, setTaxDependents] = useState(String(previous?.d ?? 0));
   const [taxableOverride, setTaxableOverride] = useState<string | null>(restoreGrades && previous.a !== undefined ? String(previous.a / 100) : null);
   const [manualTax, setManualTax] = useState(String((profile?.incomeTaxCents ?? 0) / 100));
   const [note, setNote] = useState(editableProfileNote(profile?.note).slice(0, 150));
   const salaryCents = moneyInputCents(salary);
-  const bases: InsuranceBases = { ...deriveInsuranceBases(salaryCents ?? 0, partTime, reference ?? undefined), ...overrides };
+  const bases: InsuranceBases = { ...deriveInsuranceBases(salaryCents ?? 0, partTime, reference ?? undefined, year), ...overrides };
   const voluntaryPpm = selfContribution && selfRate !== "" ? Math.round(Number(selfRate) * 10000) : 0;
   const occupationPpm = Math.round(Number(occupationRate) * 10000);
   let error = "", pensionDeduction = 0, incomeTax = 0;
   try {
     if (salaryCents === null && salary !== "") throw new Error("請填入有效月薪，最多兩位小數。");
-    if (effectiveFrom.slice(0, 4) !== "2026") throw new Error("自動級距目前支援 115（2026）年度，請確認生效日。");
-    if (salaryCents !== null && salaryCents >= 2950000 && bases.pension > 0 && bases.pension < Math.min(15000000, Math.max(bases.labor, bases.employment, bases.health, bases.occupation))) throw new Error("勞退提繳工資須至少等於已投保級距，最高以 150,000 元計。");
+    if (!supportedRules) throw new Error("自動級距支援 115、116（2026、2027）年度，請確認生效日。");
+    if (salaryCents !== null && salaryCents >= rules.minimumMonthlyWage * 100 && bases.pension > 0 && bases.pension < Math.min(15000000, Math.max(bases.labor, bases.employment, bases.health, bases.occupation))) throw new Error("勞退提繳工資須至少等於已投保級距，最高以 150,000 元計。");
     if (selfContribution && (selfRate === "" || !Number.isFinite(Number(selfRate)) || Number(selfRate) <= 0 || Number(selfRate) > 6)) throw new Error("員工自提比例請填大於 0、最高 6%。");
     if (occupationRate === "" || !Number.isFinite(occupationPpm) || occupationPpm < 0 || occupationPpm > 1000000) throw new Error("請填入有效的職災費率。");
     pensionDeduction = insurancePremium(bases.pension, voluntaryPpm);
@@ -101,11 +113,21 @@ function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, 
   }
   const amount = (value?: number) => costs && value !== undefined ? formatMoney(value) : "—";
   const clearOverrides = () => setOverrides(current => Object.fromEntries(Object.entries(current).filter(([, value]) => value === 0)));
+  function changeEffectiveDate(value: string) {
+    const next = insuranceRulesForYear(Number(value.slice(0, 4)));
+    if (next && next.year !== lastValidYear) {
+      setReference(null);
+      clearOverrides();
+      if (taxYear === String(lastValidYear)) setTaxYear(String(next.year));
+      setLastValidYear(next.year);
+    }
+    onEffectiveFromChange(value);
+  }
   const taxableSalary = taxableOverride ?? String(Math.max(0, (salaryCents ?? 0) - pensionDeduction) / 100);
   const displayedGrade = gradeForSalary(salaryCents ?? 0, partTime ? referenceGrades : healthGrades);
   const fields: { key: keyof InsuranceBases; name: string; label: string; grades: number[] }[] = [
     { key: "labor", name: "laborInsuredSalary", label: "勞保投保薪資（元）", grades: partTime ? partTimeLaborGrades : laborGrades },
-    { key: "employment", name: "employmentInsuredSalary", label: "就保投保薪資（元）", grades: partTime ? partTimeLaborGrades : laborGrades },
+    { key: "employment", name: "employmentInsuredSalary", label: "就保投保薪資（元）", grades: partTime ? partTimeEmploymentGrades : employmentGrades },
     { key: "health", name: "healthInsuredSalary", label: "健保投保金額（元）", grades: healthGrades },
     { key: "occupation", name: "occupationInsuredSalary", label: "職災投保薪資（元）", grades: occupationGrades },
     { key: "pension", name: "pensionSalary", label: "勞退提繳工資（元）", grades: pensionGrades },
@@ -142,15 +164,15 @@ function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, 
         <CostRow label="所得稅扣繳" detail={taxMethod === "manual" ? "依會計填寫" : incomeTaxMethods[taxMethod]} amount={amount(costs?.employee.incomeTax)}/>
       </dl><footer><span>預估每月實領</span><b>{amount(costs && salaryCents !== null ? salaryCents - costs.employeeTotal : undefined)}</b></footer></section>
     </div>
-    <p className="insurance-assumption">{hasCompanyRates ? "依公司當期費率計算。" : "目前採 115 年度一般受僱者參考費率，正式計薪前需建立公司費率。"}預估實領未包含出勤、加班及其他人工加扣項。</p>
+    <p className="insurance-assumption">{rateNotice}預估實領未包含出勤、加班及其他人工加扣項。</p>
     <details className="insurance-advanced"><summary>進階設定 <span>個別級距、眷屬、稅務與職災費率</span></summary><div className="insurance-advanced-grid">
-      <label>生效日<input name="effectiveFrom" type="date" required value={effectiveFrom} onChange={event => onEffectiveFromChange(event.target.value)}/></label>
+      <label>生效日<input name="effectiveFrom" type="date" required value={effectiveFrom} onChange={event => changeEffectiveDate(event.target.value)}/></label>
       <label>健保眷口數<select name="healthDependentCount" value={healthDependents} onChange={event => setHealthDependents(Number(event.target.value))}>{[0,1,2,3].map(value => <option key={value} value={value}>{value === 3 ? "3（上限）" : value}</option>)}</select></label>
       <label className="insurance-checkbox"><input name="partTime" type="checkbox" value="1" checked={partTime} onChange={event => { setPartTime(event.target.checked); setReference(null); clearOverrides(); }}/>部分工時，適用較低勞保級距</label>
       {fields.map(field => <label key={field.key}>{field.label}<select name={field.name} value={bases[field.key] / 100} onChange={event => {
         const value = Number(event.target.value) * 100;
         setOverrides(current => ({ ...current, [field.key]: value,
-          ...(field.key !== "pension" && (salaryCents ?? 0) >= 2950000 && bases.pension > 0 && value > bases.pension ? { pension: Math.min(value, 15000000) } : {}),
+          ...(field.key !== "pension" && (salaryCents ?? 0) >= rules.minimumMonthlyWage * 100 && bases.pension > 0 && value > bases.pension ? { pension: Math.min(value, 15000000) } : {}),
         }));
       }}>
         <option value="0">0（此項未投保／不提繳）</option>{field.grades.map(value => <option key={value} value={value}>{number(value)}</option>)}
@@ -167,7 +189,7 @@ function InsuranceEditor({ initialSalaryCents, profile, rates, hasCompanyRates, 
       <label>備註<input name="note" maxLength={150} value={note} onChange={event => setNote(event.target.value)} placeholder="選填"/></label>
     </div><p>所得稅預設依居住者稅額表、無配偶及扶養親屬試算；有既存設定時會沿用。健保眷口與所得稅扶養人數分開計算。</p>
       <p>積欠工資墊償基金依全公司投保薪資合計 × 0.025% 計收；雇主補充保費依公司薪資與健保投保總額差額計算，兩者不攤入上述個人合計。部分月份及特殊身分請依實際繳款單核對。</p>
-      <div className="insurance-source-links"><a href="https://www.bli.gov.tw/Files/25661" target="_blank" rel="noreferrer">勞保級距</a><a href="https://www.nhi.gov.tw/ch/cp-19421-f9533-2569-1.html" target="_blank" rel="noreferrer">健保級距</a><a href="https://www.bli.gov.tw/Files/25709" target="_blank" rel="noreferrer">勞退級距</a></div>
+      <div className="insurance-source-links"><a href={year === 2027 ? "https://www.bli.gov.tw/Files/26684" : "https://www.bli.gov.tw/Files/25661"} target="_blank" rel="noreferrer">勞保級距</a><a href="https://www.bli.gov.tw/0110680.html" target="_blank" rel="noreferrer">116 年就保級距</a><a href={year === 2027 ? "https://www.nhi.gov.tw/ch/cp-20818-66daa-2569-1.html" : "https://www.nhi.gov.tw/ch/cp-19421-f9533-2569-1.html"} target="_blank" rel="noreferrer">健保級距</a><a href={year === 2027 ? "https://www.bli.gov.tw/Files/26719" : "https://www.bli.gov.tw/Files/25709"} target="_blank" rel="noreferrer">勞退級距</a><a href="https://www.ntbca.gov.tw/singlehtml/a15c33c827e4470c9263930ab2087812?cntId=822c27718d4c4cb8beaf536773e81dca" target="_blank" rel="noreferrer">所得稅扣繳表</a></div>
     </details>
     <div className="insurance-save-row"><p>儲存的是本次投保與扣繳設定，薪資版本仍由「員工薪資版本」管理。</p><button className="admin-button" disabled={!employeeSelected || salaryCents === null || Boolean(error)}>儲存投保設定</button></div>
   </>;

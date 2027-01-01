@@ -25,4 +25,4 @@ GitHub 來源固定為 `shxck888/8sots` 的 `main`，Vercel Root Directory 固�
 
 ## 2027-01-01 還原依據
 
-最後正常完整版本為 `dpl_9icLpUaLPFgqKWH8RvpJEeyzD6os`。其 356 個來源檔案與本機比對，355 個 SHA-1 完全相同，唯一差異為後續更新的 `CHANGELOG.md`。這次以該完整版本還原 GitHub `hrms/`，再加入部署隔離規則與測試時鐘修正。未變更正式資料庫；年度投保／所得稅試算仍遵循該版本原本支援的 115（2026）年度，不能將其視為已更新 116 年度規則。
+最後正常完整版本為 `dpl_9icLpUaLPFgqKWH8RvpJEeyzD6os`。其 356 個來源檔案與本機比對，355 個 SHA-1 完全相同，唯一差異為後續更新的 `CHANGELOG.md`。首次以該完整版本還原 GitHub `hrms/`，再加入部署隔離規則與測試時鐘修正。未變更正式資料庫。其後同日依官方公告新增 116 年度自動試算並修正日期輸入，年度規則與來源核對見 [116 年度規則](statutory-rules-2027.md)。

@@ -36,6 +36,27 @@ test.describe("administrator browser journey", () => {
     await expect(page.getByRole("heading", { name: "假別給薪比例" })).toBeVisible();
   });
 
+  test("insurance date edits keep focus and unsaved salary while switching yearly rules", async ({ page }) => {
+    await login(page, username!, password!);
+    await page.goto("/admin/payroll");
+    const form = page.locator(".insurance-form");
+    await form.getByLabel("員工", { exact:true }).selectOption({ index:1 });
+    const salary = form.getByRole("spinbutton", { name:/^每月薪資/ });
+    await salary.fill("50600");
+    await form.locator("summary").click();
+    const date = form.getByLabel("生效日", { exact:true });
+    await date.fill("2026-12-16");
+    await expect(date).toBeFocused();
+    await expect(date).toHaveValue("2026-12-16");
+    await expect(salary).toHaveValue("50600");
+    await expect(form.getByLabel("就保投保薪資（元）", { exact:true }).getByRole("option", { name:"50,600", exact:true })).toHaveCount(0);
+    await date.fill("2027-01-01");
+    await expect(date).toBeFocused();
+    await expect(salary).toHaveValue("50600");
+    await expect(form.getByLabel("就保投保薪資（元）", { exact:true }).getByRole("option", { name:"50,600", exact:true })).toHaveCount(1);
+    await expect(form.getByRole("alert")).toHaveCount(0);
+  });
+
   test("employee management exposes current, archived, and safe lifecycle controls", async ({ page }) => {
     await login(page, username!, password!);
     await page.goto("/admin/employees");
